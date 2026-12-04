@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="so" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maamulka Ganacsiga & Buugga Deynta V6</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --pink: #f43f5e;
+            --yellow: #facc15;
+            --red: #ef4444;
+            --blue: #38bdf8;
+            --green: #10b981;
+            --purple: #a855f7;
+            --glass: rgba(16, 18, 38, 0.92);
+            --text: #ffffff;
+            --muted: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #4a044e 32%, #881337 66%, #1e3a8a 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            max-width: 540px;
+            margin: auto;
+            min-height: 100vh;
+            padding: 12px 12px 95px 12px;
+        }
+
+        /* CUSTOM TOAST & CONFIRM */
+        #customToast {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 420px; background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            border: 2px solid var(--yellow); color: #ffffff; padding: 13px 16px;
+            border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.65); z-index: 10000;
+            text-align: center; font-weight: 700; font-size: 0.92rem; transition: top 0.35s ease;
+        }
+        #customToast.show { top: 16px; }
+        #customToast.error { border-color: var(--red); background: linear-gradient(135deg, #450a0a, #1e1b4b); }
+        #customToast.success { border-color: var(--green); background: linear-gradient(135deg, #064e3b, #0f172a); }
+
+        #customConfirmOverlay {
+            position: fixed; inset: 0; background: rgba(5, 8, 20, 0.82); backdrop-filter: blur(6px);
+            z-index: 10001; display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .confirm-card {
+            background: linear-gradient(145deg, #1e1b4b, #0f172a); border: 2px solid var(--pink);
+            border-radius: 20px; padding: 22px 18px; width: 100%; max-width: 360px;
+            text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+        }
+        .confirm-title { color: var(--yellow); font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+        .confirm-msg { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; line-height: 1.4; }
+        .confirm-btns { display: flex; gap: 10px; }
+        .confirm-btns button {
+            flex: 1; padding: 11px; border: none; border-radius: 12px; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+        }
+        .btn-yes { background: var(--red); color: white; }
+        .btn-no { background: rgba(255,255,255,0.15); color: white; }
+
+        #lockScreen {
+            position: fixed; inset: 0; background: linear-gradient(135deg, #1e1b4b, #831843, #172554);
+            z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 25px; text-align: center;
+        }
+        .lock-box {
+            background: var(--glass); border: 2px solid var(--yellow);
+            padding: 28px 20px; border-radius: 22px; width: 100%; max-width: 360px;
+        }
+        .top-header {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(244, 63, 94, 0.3), rgba(250, 204, 21, 0.2));
+            backdrop-filter: blur(12px); border: 2px solid var(--yellow);
+            border-radius: 20px; padding: 14px; margin-bottom: 12px;
+        }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .shop-name {
+            font-size: 1.2rem; font-weight: 800;
+            background: linear-gradient(90deg, var(--yellow), #ffffff, var(--blue));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .biz-type-tag {
+            font-size: 0.72rem; color: var(--pink); font-weight: bold;
+            background: rgba(244, 63, 94, 0.18); padding: 2px 8px;
+            border-radius: 8px; border: 1px solid rgba(244, 63, 94, 0.45); display: inline-block;
+        }
+        .badge-date {
+            font-size: 0.72rem; background: rgba(0,0,0,0.45); padding: 4px 9px;
+            border-radius: 20px; color: var(--yellow); border: 1px solid rgba(250, 204, 21, 0.4);
+        }
+
+        .dedicated-search-box {
+            display: flex; gap: 8px; margin-bottom: 12px;
+            background: rgba(10, 14, 30, 0.75); padding: 8px;
+            border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+        .dedicated-search-box input {
+            flex: 1; padding: 9px 12px; border-radius: 10px;
+            border: 1px solid var(--blue); background: rgba(15, 23, 42, 0.95);
+            color: white; font-size: 0.9rem; margin-bottom: 0;
+        }
+        .btn-search {
+            background: linear-gradient(135deg, var(--blue), var(--pink));
+            border: none; color: white; font-weight: bold; padding: 0 14px; border-radius: 10px; cursor: pointer;
+        }
+
+        .global-overview {
+            background: rgba(10, 14, 32, 0.92); border: 1px solid rgba(250, 204, 21, 0.45);
+            border-radius: 16px; padding: 10px; margin-bottom: 14px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;
+        }
+        .ov-box {
+            background: rgba(255,255,255,0.05); padding: 8px 4px;
+            border-radius: 10px; border-bottom: 3px solid var(--yellow);
+        }
+        .ov-box.green { border-bottom-color: var(--green); }
+        .ov-box.red { border-bottom-color: var(--red); }
+        .ov-box span { font-size: 0.68rem; color: var(--muted); display: block; }
+        .ov-box strong { font-size: 0.95rem; color: white; }
+
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .sum-card {
+            background: var(--glass); padding: 12px; border-radius: 16px;
+            border-bottom: 4px solid var(--pink); text-align: center;
+        }
+        .sum-card.blue-b { border-bottom-color: var(--blue); }
+        .sum-card.yellow-b { border-bottom-color: var(--yellow); }
+        .sum-card.green-b { border-bottom-color: var(--green); }
+        .sum-card.red-b { border-bottom-color: var(--red); }
+        .sum-card span { font-size: 0.74rem; color: var(--muted); display: block; margin-bottom: 4px; }
+        .sum-card strong { font-size: 1.2rem; color: var(--yellow); }
+
+        .period-tabs { display: flex; gap: 5px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+        .period-btn {
+            flex: 1; padding: 8px 6px; border-radius: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.4); background: var(--glass);
+            color: var(--muted); font-size: 0.78rem; font-weight: bold; cursor: pointer; white-space: nowrap;
+        }
+        .period-btn.active { background: linear-gradient(90deg, var(--yellow), var(--pink)); color: #0f172a; border-color: var(--yellow); }
+
+        .card-box {
+            background: var(--glass); backdrop-filter: blur(10px); border-radius: 18px;
+            padding: 15px; margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .section-title {
+            font-size: 0.98rem; font-weight: 700; margin-bottom: 12px; color: var(--yellow);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        input, select {
+            width: 100%; padding: 11px 12px; margin-bottom: 10px; border-radius: 11px;
+            border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(10, 12, 28, 0.9);
+            color: white; font-size: 0.94rem;
+        }
+        .live-calc-preview {
+            background: rgba(56, 189, 248, 0.15); border: 1px dashed var(--blue);
+            padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+            font-size: 0.86rem; color: var(--yellow); font-weight: bold; text-align: center;
+        }
+        .btn-main {
+            width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: 800;
+            font-size: 0.95rem; cursor: pointer; background: linear-gradient(90deg, var(--pink), var(--yellow), var(--blue)); color: #0f172a;
+        }
+        .btn-pdf {
+            background: linear-gradient(90deg, var(--red), var(--pink)); color: white;
+            border: none; padding: 7px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;
+        }
+
+        .folder-item {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(88, 28, 135, 0.48));
+            border: 1px solid rgba(250, 204, 21, 0.45); border-left: 6px solid var(--yellow);
+            border-radius: 15px; padding: 13px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .folder-item.product-folder {
+            border-left-color: var(--blue);
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 58, 138, 0.55));
+        }
+        .folder-left { display: flex; align-items: center; gap: 11px; }
+        .folder-icon { font-size: 1.9rem; }
+        .folder-name { font-weight: 700; font-size: 1.02rem; color: #ffffff; }
+        .folder-sub { font-size: 0.75rem; color: var(--blue); margin-top: 2px; }
+        .folder-amount { font-size: 1.1rem; font-weight: 800; color: var(--yellow); text-align: right; }
+
+        .tx-item {
+            background: rgba(0, 0, 0, 0.38); padding: 10px 12px; border-radius: 12px;
+            margin-bottom: 8px; border-left: 4px solid var(--red);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .tx-item.paid { border-left-color: var(--green); }
+        .tx-time { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+        .btn-del-item {
+            background: rgba(239, 68, 68, 0.25); border: 1px solid var(--red);
+            color: #fca5a5; padding: 5px 8px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+        }
+
+        .calc-screen {
+            width: 100%; background: #090d16; color: var(--yellow); font-size: 1.8rem;
+            font-weight: bold; text-align: right; padding: 15px; border-radius: 14px;
+            border: 2px solid var(--blue); margin-bottom: 12px; min-height: 65px; word-wrap: break-word;
+        }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .calc-btn {
+            padding: 15px 5px; font-size: 1.15rem; font-weight: bold; border: none;
+            border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: white; cursor: pointer;
+        }
+        .calc-btn.op { background: rgba(56, 189, 248, 0.25); color: var(--blue); }
+        .calc-btn.eq { background: linear-gradient(135deg, var(--pink), var(--yellow)); color: #0f172a; }
+        .calc-btn.clr { background: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; max-width: 540px; margin: auto;
+            background: rgba(15, 17, 36, 0.97); backdrop-filter: blur(15px);
+            border-top: 2px solid var(--pink); display: flex; justify-content: space-around; padding: 7px 2px; z-index: 1000;
+        }
+        .nav-btn {
+            background: none; border: none; color: var(--muted); font-size: 0.68rem;
+            display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px 5px; border-radius: 10px;
+        }
+        .nav-btn.active { color: var(--yellow); background: rgba(250, 204, 21, 0.16); font-weight: bold; }
+        .nav-btn span.ico { font-size: 1.25rem; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+        .btn-sm { flex: 1; padding: 9px; border: none; border-radius: 10px; font-weight: bold; font-size: 0.8rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <!-- CUSTOM TOAST & CONFIRM -->
+    <div id="customToast"></div>
+    <div id="customConfirmOverlay">
+        <div class="confirm-card">
+            <div class="confirm-title" id="confirmBoxTitle">⚠️ Xaqiijin</div>
+            <div class="confirm-msg" id="confirmBoxMsg">Ma hubtaa?</div>
+            <div class="confirm-btns">
+                <button class="btn-no" onclick="closeConfirm(false)">Maya, Jooji</button>
+                <button class="btn-yes" onclick="closeConfirm(true)">Haa, Tirtir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lock Screen -->
+    <div id="lockScreen">
+        <div class="lock-box">
+            <h2 style="color: var(--yellow); margin-bottom: 8px;">🔒 App-ku waa Xiran yahay</h2>
+            <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 15px;">Geli Password-kaaga si aad u furto xisaabaadka</p>
+            <input type="password" id="unlockInput" placeholder="Geli Password-ka..." style="text-align: center; font-size: 1.2rem;">
+            <button class="btn-main" onclick="checkUnlock()">🔓 Fur App-ka</button>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <div class="top-header">
+        <div class="header-row">
+            <div class="shop-name" id="displayShopName">📒 Dukaanka Ganacsiga</div>
+            <div class="badge-date" id="liveClock"></div>
+        </div>
+        <div class="biz-type-tag" id="displayBizType">💄 Cosmetics & Qurxinta (Cosmetics Shop)</div>
+    </div>
+
+    <!-- MURAAYADDA GUUD -->
+    <div class="global-overview">
+        <div class="ov-box">
+            <span>📒 Deynta Maqan</span>
+            <strong id="ovDebt" style="color: var(--yellow);">$0.00</strong>
+        </div>
+        <div class="ov-box green">
+            <span>🟢 Iibka Soo Galay</span>
+            <strong id="ovSales" style="color: var(--green);">$0.00</strong>
+        </div>
+        <div class="ov-box red">
+            <span>🔴 Kharash / Iibsi</span>
+            <strong id="ovExpenses" style="color: var(--red);">$0.00</strong>
+        </div>
+    </div>
+
+    <!-- 1. QAYBTA DEYNTA -->
+    <div id="view-debts" class="view-section active">
+        <div class="summary-grid">
+            <div class="sum-card yellow-b">
+                <span>Wadarta Deynta La Bixiyay</span>
+                <strong id="debtTotalPaid" style="color: var(--green);">$0.00</strong>
+            </div>
+            <div class="sum-card red-b">
+                <span>Wadarta Deynta Maqan</span>
+                <strong id="totalDebtAll" style="color: var(--pink);">$0.00</strong>
+            </div>
+        </div>
+
+        <div class="card-box">
+            <div class="section-title"><span>📁 Fur Folder Macmiil Cusub</span></div>
+            <input type="text" id="newCustName" placeholder="Magaca Macmiilka (Tusaale: Cali Maxamed)">
+            <input type="tel" id="newCustPhone" placeholder="Lambarka Telefoonka (Tusaale: 615000000)">
+            <div style="display: flex; gap: 8px;">
+                <input type="number" id="newCustAmount" step="0.01" placeholder="Deynta bilowga">
+                <input type="text" id="newCustNote" placeholder="Alaabta/Faahfaahin">
+            </div>
+            <button class="btn-main" onclick="createCustomerFolder()">➕ Samee Folder & Kaydi</button>
+        </div>
+
+        <div class="card-box">
+            <div class="section-title">
+                <span>📂 Folder-ada Macaamiisha (<span id="totalFoldersCount">0</span>)</span>
+                <button class="btn-pdf" onclick="generateDebtsPDF()">📄 Soo Deji PDF</button>
+            </div>
+            <div class="dedicated-search-box">
+                <input type="text" id="debtSearchInput" onkeyup="renderFolders()" placeholder="🔍 Raadi magaca macmiilka ama lambarka...">
+                <button class="btn-search" onclick="renderFolders()">Raadi</button>
+            </div>
+            <div id="foldersContainer"></div>
+        </div>
+    </div>
+
+    <!-- 1B. GUDAHA FOLDER-KA MACMIILKA -->
+    <div id="view-folder-detail" class="view-section">
+        <div class="card-box" style="border: 2px solid var(--blue);">
+            <div class="section-title">
+                <button onclick="switchTab('debts')" style="background: var(--blue); color: #0f172a; border:none; padding: 6px 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">⬅️ Ku noqo Folder-ada</button>
+                <button class="btn-pdf" onclick="generateSingleCustomerPDF()">📄 PDF Macmiilkan</button>
+            </div>
+            <h2 id="detailCustName" style="color: var(--yellow); margin-bottom: 4px;">Magaca Macmiilka</h2>
+            <p id="detailCustPhone" style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px;">📞 Lambar</p>
+            <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 12px; text-align: center; margin-bottom: 12px;">
+                <span style="font-size: 0.8rem; color: var(--muted);">Haraaga Deynta Lagu Leeyahay</span>
+                <div id="detailCustBalance" style="font-size: 2rem; font-weight: 800; color: var(--pink);">$0.00</div>
+            </div>
+            <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; margin-bottom: 12px;">
+                <input type="number" id="txAmount" step="0.01" placeholder="Geli Lacagta...">
+                <input type="text" id="txNote" placeholder="Faahfaahin (Tusaale: Kareem, Barafuun, ama Lacag bixin)">
+                <div class="btn-row">
+                    <button class="btn-sm" style="background: var(--red); color: white;" onclick="recordTransaction('add')">➕ Ku dar Deyn</button>
+                    <button class="btn-sm" style="background: var(--green); color: #0f172a;" onclick="recordTransaction('pay')">➖ Ka jar (Bixin)</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-sm" style="background: #25D366; color: #052e16;" onclick="sendCustomerWhatsApp()">💬 U dir WhatsApp</button>
+                    <button class="btn-sm" style="background: #475569; color: white;" onclick="deleteFolder()">🗑️ Tirtir Folder-ka</button>
+                </div>
+            </div>
+            <div class="section-title"><span>🕒 Dhaqdhaqaaqa (Taariikh, Saacad & Tirtirid)</span></div>
+            <div id="txHistoryList"></div>
+        </div>
+    </div>
+
+    <!-- 2. MAAMULKA GANACSIGA -->
+    <div id="view-business" class="view-section">
+        <div class="period-tabs">
+            <button class="period-btn active" id="p-today" onclick="setBizPeriod('today')">Maanta</button>
+            <button class="period-btn" id="p-week" onclick="setBizPeriod('week')">Isbuucan</button>
+            <button class="period-btn" id="p-month" onclick="setBizPeriod('month')">Bishan</button>
+            <button class="period-btn" id="p-year" onclick="setBizPeriod('year')">Sanadkan</button>
+            <button class="period-btn" id="p-all" onclick="setBizPeriod('all')">Dhammaan</button>
+        </div>
+
+        <div class="summary-grid">
+            <div class="sum-card green-b">
+                <span id="labelBizIn">Soo Xareeyay (Maanta)</span>
+                <strong id="bizTotalIn" style="color: var(--green);">$0.00</strong>
+            </div>
+            <div class="sum-card red-b">
+                <span id="labelBizOut">La Soo Iibiyey / Kharash (Maanta)</span>
+                <strong id="bizTotalOut" style="color: var(--red);">$0.00</strong>
+            </div>
+        </div>
+
+        <div class="card-box" id="profitStatusCard" style="text-align: center; border: 2px solid var(--yellow);">
+            <span id="labelNetPeriod" style="font-size: 0.82rem; color: var(--muted);">Faa'iidada / Khasaaraha (Maanta)</span>
+            <div id="bizNetResult" style="font-size: 1.65rem; font-weight: 800; margin-top: 4px;">$0.00 (Dhexdhexaad)</div>
+        </div>
+
+        <div class="card-box" style="border-left: 5px solid var(--blue);">
+            <div class="section-title"><span>📦 Geli Shey (Tirada Xabada & Qiimaha)</span></div>
+            <select id="bizType">
+                <option value="out">🔴 Shey La Soo Iibiyey (Keentay Bakhaarka)</option>
+                <option value="in">🟢 Shey La Iibiyey (Lacag Soo Xareeyay)</option>
+            </select>
+            <input type="text" id="bizItemName" placeholder="Magaca Sheyga (Tusaale: Barafuun, Kareem, Sonkor)" list="existingItemsList">
+            <datalist id="existingItemsList"></datalist>
+
+            <div style="display: flex; gap: 8px;">
+                <input type="number" id="bizItemQty" step="1" min="1" placeholder="Inta Xabo (Tirada)" oninput="updateLiveCalcPreview()">
+                <input type="number" id="bizItemUnitPrice" step="0.01" placeholder="Qiimaha 1-kii xabo" oninput="updateLiveCalcPreview()">
+            </div>
+
+            <div class="live-calc-preview" id="liveCalcPreview">
+                Wadarta Xisaabta: 0 xabo × $0.00 = $0.00
+            </div>
+
+            <button class="btn-main" onclick="addBusinessEntry()">💾 Ku Dar Folder-ka Sheyga</button>
+        </div>
+
+        <div class="card-box" style="border-top: 4px solid var(--blue);">
+            <div class="section-title">
+                <span id="itemSummaryTitle">📁 Folder-ada Shey Walba (Maanta)</span>
+                <button class="btn-pdf" onclick="generateBusinessPDF()">📄 Soo Deji PDF</button>
+            </div>
+            <div class="dedicated-search-box">
+                <input type="text" id="productSearchInput" onkeyup="renderBusiness()" placeholder="🔍 Raadi magaca sheyga (alaabta)...">
+                <button class="btn-search" onclick="renderBusiness()">Raadi</button>
+            </div>
+            <div id="productFoldersContainer"></div>
+        </div>
+    </div>
+
+    <!-- 2B. GUDAHA FOLDER-KA SHEYGA -->
+    <div id="view-product-detail" class="view-section">
+        <div class="card-box" style="border: 2px solid var(--yellow);">
+            <div class="section-title">
+                <button onclick="switchTab('business')" style="background: var(--yellow); color: #0f172a; border:none; padding: 6px 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">⬅️ Ku noqo Ganacsiga</button>
+                <button class="btn-pdf" onclick="generateSingleProductPDF()">📄 PDF Sheygan</button>
+            </div>
+            <h2 id="prodDetailName" style="color: var(--blue); margin-bottom: 10px;">📁 Magaca Sheyga</h2>
+
+            <div class="summary-grid">
+                <div class="sum-card blue-b">
+                    <span>Inta Xabo ee Taalla (Haraaga)</span>
+                    <strong id="prodDetailStock" style="color: var(--blue);">0 xabo</strong>
+                </div>
+                <div class="sum-card yellow-b">
+                    <span>Inta Xabo ee Baxday (La Iibiyay)</span>
+                    <strong id="prodDetailSoldQty" style="color: var(--yellow);">0 xabo</strong>
+                </div>
+                <div class="sum-card red-b">
+                    <span>Wadarta La Soo Iibiyey</span>
+                    <strong id="prodDetailBoughtCost" style="color: var(--red);">$0.00</strong>
+                </div>
+                <div class="sum-card green-b">
+                    <span>Wadarta Soo Xareeyay</span>
+                    <strong id="prodDetailSoldRev" style="color: var(--green);">$0.00</strong>
+                </div>
+            </div>
+
+            <div style="background: rgba(0,0,0,0.45); padding: 12px; border-radius: 12px; text-align: center; margin-bottom: 12px;">
+                <span style="font-size: 0.82rem; color: var(--muted);">Faa'iidada / Khasaaraha Sheygan</span>
+                <div id="prodDetailNet" style="font-size: 1.65rem; font-weight: 800; margin-top: 3px;">$0.00</div>
+            </div>
+
+            <div class="section-title"><span>🕒 Dhaqdhaqaaqa Sheygan (Mid-Mid)</span></div>
+            <div id="prodDetailHistoryList"></div>
+        </div>
+    </div>
+
+    <!-- 3. HABAYNTA GANACSIGA (KALA SOOCIDDA XOGTA GANACSI WALBA) -->
+    <div id="view-biz-setup" class="view-section">
+        <div class="card-box" style="border: 2px solid var(--pink);">
+            <div class="section-title"><span>🏪 U Wareeg ama Habee Ganacsi Gooni ah</span></div>
+            <p style="font-size: 0.78rem; color: var(--blue); margin-bottom: 12px; line-height: 1.4;">
+                💡 <strong>Xogtu isma milmayso:</strong> Ganacsi kasta oo aad halkan ka doorato (tusaale: <em>Cosmetics</em> ama <em>Electronics</em>) wuxuu leeyahay xisaabaad iyo macaamiil u gaar ah oo kuu kaydsan!
+            </p>
+
+            <label style="font-size:0.82rem; color:var(--yellow); font-weight:bold;">1. Dooro Qaybta Ganacsiga (Toos u wareeg):</label>
+            <select id="setBizCategory" onchange="onCategoryDropdownChange()">
+                <option value="💄 Cosmetics & Qurxinta (Cosmetics Shop)">💄 Cosmetics & Qurxinta (Cosmetics Shop)</option>
+                <option value="📱 Dukaan Mobile & Electronics">📱 Dukaan Mobile & Electronics</option>
+                <option value="🛒 Dukaan Raashin & Bagaash">🛒 Dukaan Raashin & Bagaash</option>
+                <option value="💊 Farmashiye (Pharmacy)">💊 Farmashiye (Pharmacy)</option>
+                <option value="🍽️ Makhaayad / Maqaaxi">🍽️ Makhaayad / Maqaaxi</option>
+                <option value="👕 Dukaan Dharka & Kabaha">👕 Dukaan Dharka & Kabaha</option>
+                <option value="🏗️ Bakhaar Qalabka Dhismaha">🏗️ Bakhaar Qalabka Dhismaha</option>
+                <option value="⛽ Kaalin Shidaal / Gaadiid">⛽ Kaalin Shidaal / Gaadiid</option>
+                <option value="🏢 Ganacsi Guud / Shirkad">🏢 Ganacsi Guud / Shirkad</option>
+            </select>
+
+            <label style="font-size:0.82rem; color:var(--yellow); font-weight:bold;">2. Magaca Ganacsigan / Dukaankan:</label>
+            <input type="text" id="setShopNameInput" placeholder="Tusaale: Bocor-Siin Cosmetics">
+
+            <label style="font-size:0.82rem; color:var(--yellow); font-weight:bold;">3. Nooca Lacagta (Currency):</label>
+            <select id="setCurrency">
+                <option value="$">$ (Dollar - USD)</option>
+                <option value="Sh.So ">Sh.So (Shilin Soomaali)</option>
+            </select>
+
+            <button class="btn-main" onclick="saveBusinessSettings()">💾 Kaydi & Fur Ganacsigan</button>
+        </div>
+
+        <!-- Muuji Ganacsiyada Xogtu Kuugu Jirto -->
+        <div class="card-box" style="border-left: 5px solid var(--green);">
+            <div class="section-title"><span>🗂️ Ganacsiyadaada Xogta Leh (Guji si aad ugu wareegto)</span></div>
+            <div id="savedBusinessesList"></div>
+        </div>
+    </div>
+
+    <!-- 4. CALCULATOR -->
+    <div id="view-calc" class="view-section">
+        <div class="card-box" style="border: 2px solid var(--blue);">
+            <div class="section-title"><span>🧮 Calculator Xirfadeysan</span></div>
+            <div class="calc-screen" id="calcDisplay">0</div>
+            <div class="calc-grid">
+                <button class="calc-btn clr" onclick="calcClear()">C</button>
+                <button class="calc-btn op" onclick="calcBackspace()">⌫</button>
+                <button class="calc-btn op" onclick="calcAppend('%')">%</button>
+                <button class="calc-btn op" onclick="calcAppend('/')">÷</button>
+                <button class="calc-btn" onclick="calcAppend('7')">7</button>
+                <button class="calc-btn" onclick="calcAppend('8')">8</button>
+                <button class="calc-btn" onclick="calcAppend('9')">9</button>
+                <button class="calc-btn op" onclick="calcAppend('*')">×</button>
+                <button class="calc-btn" onclick="calcAppend('4')">4</button>
+                <button class="calc-btn" onclick="calcAppend('5')">5</button>
+                <button class="calc-btn" onclick="calcAppend('6')">6</button>
+                <button class="calc-btn op" onclick="calcAppend('-')">−</button>
+                <button class="calc-btn" onclick="calcAppend('1')">1</button>
+                <button class="calc-btn" onclick="calcAppend('2')">2</button>
+                <button class="calc-btn" onclick="calcAppend('3')">3</button>
+                <button class="calc-btn op" onclick="calcAppend('+')">+</button>
+                <button class="calc-btn" onclick="calcAppend('00')">00</button>
+                <button class="calc-btn" onclick="calcAppend('0')">0</button>
+                <button class="calc-btn" onclick="calcAppend('.')">.</button>
+                <button class="calc-btn eq" onclick="calcCalculate()">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. SETTINGS -->
+    <div id="view-settings" class="view-section">
+        <div class="card-box" style="border-left: 5px solid var(--pink);">
+            <div class="section-title"><span>🔐 Amniga & Password-ka (Set / Change)</span></div>
+            <p id="passStatusText" style="font-size: 0.82rem; color: var(--blue); margin-bottom: 10px;"></p>
+            <input type="password" id="oldPassInput" placeholder="Password-kii hore (haddii uu lahaa)">
+            <input type="password" id="newPassInput" placeholder="Password-ka cusub (Ugu yaraan 4 god)">
+            <div class="btn-row">
+                <button class="btn-sm" style="background: var(--yellow); color: #0f172a;" onclick="setOrChangePassword()">🔑 Samee / Beddel</button>
+                <button class="btn-sm" style="background: var(--red); color: white;" onclick="removePassword()">🔓 Ka Saar</button>
+            </div>
+        </div>
+
+        <div class="card-box" style="border-left: 5px solid var(--blue);">
+            <div class="section-title"><span>☁️ Google Drive & Kaydinta Xogta</span></div>
+            <div class="btn-row">
+                <button class="btn-sm" style="background: #4285F4; color: white;" onclick="saveToGoogleDrive()">☁️ Ku Kaydi Google Drive</button>
+                <button class="btn-sm" style="background: var(--green); color: #0f172a;" onclick="generateFullReportPDF()">📄 Soo Deji PDF Guud</button>
+            </div>
+            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.2);">
+                <label style="font-size:0.78rem; color:var(--yellow);">Soo celi xog aad hore u kaydisay (Restore JSON):</label>
+                <input type="file" id="restoreFileInput" accept=".json" onchange="restoreFromBackup(event)" style="font-size: 0.8rem; padding: 6px;">
+            </div>
+        </div>
+
+        <div class="card-box" style="border-left: 5px solid var(--red);">
+            <div class="section-title"><span>🗑️ Nadiifinta Xogta Ganacsigan</span></div>
+            <button class="btn-sm" style="width: 100%; background: var(--red); color: white;" onclick="resetCurrentBusinessData()">🗑️ Tirtir Xogta Ganacsigan Hadda Furan</button>
+        </div>
+    </div>
+
+    <!-- MENU-GA HOOSE -->
+    <div class="bottom-nav">
+        <button class="nav-btn active" id="nav-debts" onclick="switchTab('debts')"><span class="ico">📂</span><span>Deynta</span></button>
+        <button class="nav-btn" id="nav-business" onclick="switchTab('business')"><span class="ico">📊</span><span>Ganacsiga</span></button>
+        <button class="nav-btn" id="nav-biz-setup" onclick="switchTab('biz-setup')"><span class="ico">🏪</span><span>Habaynta</span></button>
+        <button class="nav-btn" id="nav-calc" onclick="switchTab('calc')"><span class="ico">🧮</span><span>Calculator</span></button>
+        <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span class="ico">⚙️</span><span>Settings</span></button>
+    </div>
+
+    <script>
+        // NIDAAMKA KALA-SOOCIDDA XOGTA GANACSI WALBA (Multi-Business Storage Engine)
+        let activeBizCat = localStorage.getItem('pro_active_biz_cat') || '💄 Cosmetics & Qurxinta (Cosmetics Shop)';
+        let allBusinesses = JSON.parse(localStorage.getItem('pro_all_businesses_v6')) || {};
+
+        // Haddii xog hore u jirtay V5, u wareeji ganacsiga hadda furan si aysan u lumin
+        const legacyFolders = JSON.parse(localStorage.getItem('pro_folders'));
+        const legacyBizRecords = JSON.parse(localStorage.getItem('pro_biz_v3'));
+        if ((legacyFolders && legacyFolders.length > 0) || (legacyBizRecords && legacyBizRecords.length > 0)) {
+            if (!allBusinesses[activeBizCat]) {
+                allBusinesses[activeBizCat] = {
+                    shopTitle: localStorage.getItem('pro_shop_name') || '📒 Dukaanka Ganacsiga',
+                    currency: localStorage.getItem('pro_currency') || '$',
+                    folders: legacyFolders || [],
+                    bizRecords: legacyBizRecords || []
+                };
+                localStorage.setItem('pro_all_businesses_v6', JSON.stringify(allBusinesses));
+            }
+            localStorage.removeItem('pro_folders');
+            localStorage.removeItem('pro_biz_v3');
+        }
+
+        function ensureBusinessExists(cat) {
+            if (!allBusinesses[cat]) {
+                allBusinesses[cat] = {
+                    shopTitle: cat.replace(/^[^\w\s]+\s*/, '').split('(')[0].trim(),
+                    currency: '$',
+                    folders: [],
+                    bizRecords: []
+                };
+            }
+        }
+        ensureBusinessExists(activeBizCat);
+
+        let folders = allBusinesses[activeBizCat].folders;
+        let bizRecords = allBusinesses[activeBizCat].bizRecords;
+        let shopTitle = allBusinesses[activeBizCat].shopTitle;
+        let currency = allBusinesses[activeBizCat].currency;
+
+        let appPassword = localStorage.getItem('pro_password') || '';
+        let activeFolderId = null;
+        let activeProductKey = null;
+        let currentPeriod = 'today';
+
+        // CUSTOM TOAST & CONFIRM
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('customToast');
+            t.innerText = msg;
+            t.className = 'show ' + type;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.className = ''; }, 2500);
+        }
+
+        let confirmCallback = null;
+        function askConfirm(msg, callback) {
+            document.getElementById('confirmBoxMsg').innerText = msg;
+            document.getElementById('customConfirmOverlay').style.display = 'flex';
+            confirmCallback = callback;
+        }
+        function closeConfirm(result) {
+            document.getElementById('customConfirmOverlay').style.display = 'none';
+            if (confirmCallback) { const cb = confirmCallback; confirmCallback = null; cb(result); }
+        }
+
+        if (appPassword) document.getElementById('lockScreen').style.display = 'flex';
+
+        function checkUnlock() {
+            if (document.getElementById('unlockInput').value === appPassword) {
+                document.getElementById('lockScreen').style.display = 'none';
+                document.getElementById('unlockInput').value = '';
+                showToast("🔓 Soo dhawaaw!", "success");
+            } else showToast("❌ Password-ku waa khalad!", "error");
+        }
+        function formatMoney(num) { return `${currency}${num.toFixed(2)}`; }
+        function getDateTimeNow() {
+            const now = new Date();
+            return `${now.toLocaleDateString('en-GB')} | ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+        }
+        setInterval(() => { document.getElementById('liveClock').innerText = getDateTimeNow(); }, 1000);
+        document.getElementById('liveClock').innerText = getDateTimeNow();
+
+        function syncHeaderUI() {
+            document.getElementById('displayShopName').innerText = shopTitle;
+            document.getElementById('displayBizType').innerText = activeBizCat;
+        }
+        syncHeaderUI();
+
+        function saveData() {
+            allBusinesses[activeBizCat] = {
+                shopTitle: shopTitle,
+                currency: currency,
+                folders: folders,
+                bizRecords: bizRecords
+            };
+            localStorage.setItem('pro_all_businesses_v6', JSON.stringify(allBusinesses));
+            localStorage.setItem('pro_active_biz_cat', activeBizCat);
+            updateGlobalOverview();
+        }
+
+        // U WAREEGIDDA GANACSI KALE IYADOO XOGTA HORE KEYDSAN TAHAY
+        function switchBusinessWorkspace(newCat) {
+            // 1. Marka hore kaydi xogta ganacsiga hadda furan
+            saveData();
+
+            // 2. U wareeg ganacsiga cusub
+            activeBizCat = newCat;
+            localStorage.setItem('pro_active_biz_cat', activeBizCat);
+            ensureBusinessExists(activeBizCat);
+
+            // 3. Soo akhri xogta u gaarka ah ganacsigaas
+            folders = allBusinesses[activeBizCat].folders;
+            bizRecords = allBusinesses[activeBizCat].bizRecords;
+            shopTitle = allBusinesses[activeBizCat].shopTitle;
+            currency = allBusinesses[activeBizCat].currency;
+
+            syncHeaderUI();
+            updateGlobalOverview();
+            renderFolders();
+            renderBusiness();
+            renderSavedBusinessesList();
+            document.getElementById('setBizCategory').value = activeBizCat;
+            document.getElementById('setShopNameInput').value = shopTitle;
+            document.getElementById('setCurrency').value = currency;
+        }
+
+        function onCategoryDropdownChange() {
+            const selectedCat = document.getElementById('setBizCategory').value;
+            ensureBusinessExists(selectedCat);
+            document.getElementById('setShopNameInput').value = allBusinesses[selectedCat].shopTitle;
+            document.getElementById('setCurrency').value = allBusinesses[selectedCat].currency;
+        }
+
+        function saveBusinessSettings() {
+            const selectedCat = document.getElementById('setBizCategory').value;
+            const customName = document.getElementById('setShopNameInput').value.trim();
+            const selectedCurr = document.getElementById('setCurrency').value;
+
+            // Haddii uu doortay ganacsi ka duwan kii hore, marka hore u wareeg
+            if (selectedCat !== activeBizCat) {
+                switchBusinessWorkspace(selectedCat);
+            }
+
+            if (customName) shopTitle = customName;
+            currency = selectedCurr;
+            saveData();
+            syncHeaderUI();
+            renderFolders();
+            renderBusiness();
+            renderSavedBusinessesList();
+            showToast(`✅ Waxaad ku jirtaa: ${shopTitle}`, "success");
+        }
+
+        function renderSavedBusinessesList() {
+            const container = document.getElementById('savedBusinessesList');
+            if (!container) return;
+            container.innerHTML = '';
+            const cats = Object.keys(allBusinesses);
+            cats.forEach(cat => {
+                const b = allBusinesses[cat];
+                const isCurrent = (cat === activeBizCat);
+                const div = document.createElement('div');
+                div.className = 'folder-item';
+                div.style.borderLeftColor = isCurrent ? 'var(--green)' : 'var(--blue)';
+                div.onclick = () => {
+                    switchBusinessWorkspace(cat);
+                    showToast(`🔄 Waxaad u wareegtay: ${b.shopTitle}`, "success");
+                };
+                div.innerHTML = `
+                    <div class="folder-left">
+                        <div class="folder-icon">${isCurrent ? '✅' : '🏪'}</div>
+                        <div>
+                            <div class="folder-name">${b.shopTitle}</div>
+                            <div class="folder-sub">${cat}</div>
+                            <div class="folder-sub" style="color:var(--yellow);">Macaamiil: ${b.folders.length} • Alaab: ${b.bizRecords.length}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.78rem; font-weight:bold; color:${isCurrent ? 'var(--green)' : 'var(--blue)'};">
+                        ${isCurrent ? 'Hadda Furan' : 'Fur ➡️'}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateGlobalOverview() {
+            let totalDebt = 0;
+            folders.forEach(f => totalDebt += f.balance);
+            let totalSales = 0, totalExp = 0;
+            bizRecords.forEach(r => { if (r.type === 'in') totalSales += r.amount; else totalExp += r.amount; });
+            document.getElementById('ovDebt').innerText = formatMoney(totalDebt);
+            document.getElementById('ovSales').innerText = formatMoney(totalSales);
+            document.getElementById('ovExpenses').innerText = formatMoney(totalExp);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + tabName).classList.add('active');
+            const navBtn = document.getElementById('nav-' + tabName);
+            if (navBtn) navBtn.classList.add('active');
+
+            if (tabName === 'debts') renderFolders();
+            if (tabName === 'business') renderBusiness();
+            if (tabName === 'biz-setup') {
+                document.getElementById('setShopNameInput').value = shopTitle;
+                document.getElementById('setBizCategory').value = activeBizCat;
+                document.getElementById('setCurrency').value = currency;
+                renderSavedBusinessesList();
+            }
+            if (tabName === 'settings') updateSettingsUI();
+            updateGlobalOverview();
+        }
+
+        function formatPhone252(raw) {
+            let clean = raw.replace(/\D/g, '');
+            if (!clean) return '';
+            if (clean.startsWith('0')) clean = '252' + clean.substring(1);
+            else if (clean.length === 9 && (clean.startsWith('6') || clean.startsWith('7'))) clean = '252' + clean;
+            return clean;
+        }
+
+        // 1. QAYBTA DEYNTA
+        function createCustomerFolder() {
+            const name = document.getElementById('newCustName').value.trim();
+            const phone = formatPhone252(document.getElementById('newCustPhone').value.trim());
+            const amount = parseFloat(document.getElementById('newCustAmount').value) || 0;
+            const note = document.getElementById('newCustNote').value.trim() || 'Deyn bilow ah';
+            if (!name) return showToast("⚠️ Fadlan qor magaca macmiilka!", "error");
+            const transactions = amount > 0 ? [{ id: Date.now(), type: 'add', amount, note, datetime: getDateTimeNow() }] : [];
+            folders.unshift({ id: Date.now(), name, phone, balance: amount, transactions });
+            saveData(); renderFolders();
+            document.getElementById('newCustName').value = '';
+            document.getElementById('newCustPhone').value = '';
+            document.getElementById('newCustAmount').value = '';
+            document.getElementById('newCustNote').value = '';
+            showToast("✅ Folder-ka macmiilka waa la sameeyay!", "success");
+        }
+
+        function renderFolders() {
+            const container = document.getElementById('foldersContainer');
+            const query = document.getElementById('debtSearchInput').value.toLowerCase();
+            container.innerHTML = '';
+
+            let grandTotal = 0, totalPaid = 0;
+            folders.forEach(f => {
+                grandTotal += f.balance;
+                f.transactions.forEach(tx => { if (tx.type === 'pay') totalPaid += tx.amount; });
+            });
+
+            document.getElementById('totalDebtAll').innerText = formatMoney(grandTotal);
+            document.getElementById('debtTotalPaid').innerText = formatMoney(totalPaid);
+            document.getElementById('totalFoldersCount').innerText = folders.length;
+
+            const filtered = folders.filter(f => f.name.toLowerCase().includes(query) || f.phone.includes(query));
+            if (filtered.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--muted); padding:15px;">Weli folder lama helin ganacsigan.</p>';
+                return;
+            }
+            filtered.forEach(f => {
+                const div = document.createElement('div');
+                div.className = 'folder-item';
+                div.onclick = () => openFolderDetail(f.id);
+                div.innerHTML = `<div class="folder-left"><div class="folder-icon">📁</div><div><div class="folder-name">${f.name}</div><div class="folder-sub">📞 ${f.phone || 'Lambar ma leh'} • ${f.transactions.length} dhaqdhaqaaq</div></div></div><div class="folder-amount">${formatMoney(f.balance)}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function openFolderDetail(id) {
+            activeFolderId = id;
+            const folder = folders.find(f => f.id === id);
+            if (!folder) return;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-folder-detail').classList.add('active');
+            document.getElementById('detailCustName').innerText = `📁 ${folder.name}`;
+            document.getElementById('detailCustPhone').innerText = `📞 ${folder.phone || 'Lambar ma leh'}`;
+            document.getElementById('detailCustBalance').innerText = formatMoney(folder.balance);
+            const historyList = document.getElementById('txHistoryList');
+            historyList.innerHTML = folder.transactions.length === 0 ? '<p style="color:var(--muted); text-align:center;">Weli dhaqdhaqaaq kuma jiro.</p>' : '';
+            folder.transactions.forEach(tx => {
+                const isPay = tx.type === 'pay';
+                const item = document.createElement('div');
+                item.className = `tx-item ${isPay ? 'paid' : ''}`;
+                item.innerHTML = `<div style="flex:1;"><div style="font-weight:bold; color: ${isPay ? 'var(--green)' : 'var(--yellow)'}">${isPay ? '➖ Lacag Bixin' : '➕ Deyn Lagu Daray'}: ${tx.note}</div><div class="tx-time">🕒 ${tx.datetime}</div></div><div style="font-weight:800; font-size:1.05rem; color: ${isPay ? 'var(--green)' : 'var(--red)'}">${isPay ? '-' : '+'}${formatMoney(tx.amount)}</div><button class="btn-del-item" onclick="deleteSingleTransaction(${tx.id})">🗑️</button>`;
+                historyList.appendChild(item);
+            });
+        }
+
+        function recordTransaction(type) {
+            const folder = folders.find(f => f.id === activeFolderId);
+            if (!folder) return;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const note = document.getElementById('txNote').value.trim() || (type === 'add' ? 'Alaab deyn ah' : 'Lacag bixin');
+            if (isNaN(amount) || amount <= 0) return showToast("⚠️ Fadlan geli lacag sax ah!", "error");
+            if (type === 'add') folder.balance += amount;
+            else folder.balance = Math.max(0, folder.balance - amount);
+            folder.transactions.unshift({ id: Date.now(), type, amount, note, datetime: getDateTimeNow() });
+            saveData();
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txNote').value = '';
+            openFolderDetail(activeFolderId);
+            showToast(type === 'add' ? "✅ Deyn cusub waa lagu daray!" : "✅ Lacag bixinta waa la jaray!", "success");
+        }
+
+        function deleteSingleTransaction(txId) {
+            const folder = folders.find(f => f.id === activeFolderId);
+            if (!folder) return;
+            askConfirm("Ma hubtaa inaad tirtirto dhaqdhaqaaqan?", (yes) => {
+                if (!yes) return;
+                const tx = folder.transactions.find(t => t.id === txId);
+                if (tx) {
+                    if (tx.type === 'add') folder.balance = Math.max(0, folder.balance - tx.amount);
+                    else folder.balance += tx.amount;
+                }
+                folder.transactions = folder.transactions.filter(t => t.id !== txId);
+                saveData(); openFolderDetail(activeFolderId);
+                showToast("🗑️ Dhaqdhaqaaqii waa la tirtiray!", "success");
+            });
+        }
+
+        function sendCustomerWhatsApp() {
+            const folder = folders.find(f => f.id === activeFolderId);
+            if (!folder || !folder.phone) return showToast("⚠️ Macmiilkan lambar looma diiwaangelin!", "error");
+            const msg = `Asc ${folder.name}, waxaan kaa soo xasuusinaynaa (${shopTitle}) in haraaga deynta lagugu leeyahay uu yahay ${formatMoney(folder.balance)}. Mahadsanid.`;
+            window.open(`https://wa.me/${folder.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function deleteFolder() {
+            askConfirm("Ma hubtaa inaad tirtirto folder-ka macmiilkan oo dhan?", (yes) => {
+                if (!yes) return;
+                folders = folders.filter(f => f.id !== activeFolderId);
+                allBusinesses[activeBizCat].folders = folders;
+                saveData(); switchTab('debts');
+                showToast("🗑️ Folder-kii waa la tirtiray!", "success");
+            });
+        }
+
+        // 2. MAAMULKA GANACSIGA
+        function updateLiveCalcPreview() {
+            const qty = parseFloat(document.getElementById('bizItemQty').value) || 0;
+            const unit = parseFloat(document.getElementById('bizItemUnitPrice').value) || 0;
+            document.getElementById('liveCalcPreview').innerText = `Wadarta Xisaabta: ${qty} xabo × ${formatMoney(unit)} = ${formatMoney(qty * unit)}`;
+        }
+
+        function setBizPeriod(period) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('p-' + period).classList.add('active');
+            renderBusiness();
+        }
+
+        function isTimestampInPeriod(ts, period) {
+            if (period === 'all' || !ts) return true;
+            const now = new Date(), d = new Date(ts);
+            if (period === 'today') return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            if (period === 'week') return ts >= (now.getTime() - 7 * 86400000);
+            if (period === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            if (period === 'year') return d.getFullYear() === now.getFullYear();
+            return true;
+        }
+
+        function addBusinessEntry() {
+            const type = document.getElementById('bizType').value;
+            const item = document.getElementById('bizItemName').value.trim();
+            const qty = parseFloat(document.getElementById('bizItemQty').value);
+            const unitPrice = parseFloat(document.getElementById('bizItemUnitPrice').value);
+
+            if (!item || isNaN(qty) || qty <= 0 || isNaN(unitPrice) || unitPrice <= 0) {
+                return showToast("⚠️ Geli magaca sheyga, inta xabo iyo qiimaha!", "error");
+            }
+
+            const nowTs = Date.now();
+            bizRecords.unshift({ id: nowTs, timestamp: nowTs, type, item, qty, unitPrice, amount: qty * unitPrice, datetime: getDateTimeNow() });
+            saveData(); renderBusiness();
+            document.getElementById('bizItemName').value = '';
+            document.getElementById('bizItemQty').value = '';
+            document.getElementById('bizItemUnitPrice').value = '';
+            updateLiveCalcPreview();
+            showToast("✅ Sheyga waa lagu daray xisaabta!", "success");
+        }
+
+        function renderBusiness() {
+            const container = document.getElementById('productFoldersContainer');
+            const dataList = document.getElementById('existingItemsList');
+            const query = document.getElementById('productSearchInput').value.toLowerCase();
+            container.innerHTML = '';
+
+            const uniqueNames = [...new Set(bizRecords.map(r => r.item))];
+            dataList.innerHTML = uniqueNames.map(n => `<option value="${n}">`).join('');
+
+            const pNames = { today: 'Maanta', week: 'Isbuucan', month: 'Bishan', year: 'Sanadkan', all: 'Dhammaan' };
+            const pLabel = pNames[currentPeriod];
+            document.getElementById('labelBizIn').innerText = `Soo Xareeyay (${pLabel})`;
+            document.getElementById('labelBizOut').innerText = `La Soo Iibiyey (${pLabel})`;
+            document.getElementById('labelNetPeriod').innerText = `Faa'iidada / Khasaaraha (${pLabel})`;
+            document.getElementById('itemSummaryTitle').innerText = `📁 Folder-ada Shey Walba (${pLabel})`;
+
+            const filtered = bizRecords.filter(r => isTimestampInPeriod(r.timestamp || r.id, currentPeriod));
+
+            let totalIn = 0, totalOut = 0;
+            const itemStats = {};
+
+            filtered.forEach(r => {
+                const key = r.item.toLowerCase();
+                if (!itemStats[key]) {
+                    itemStats[key] = { key, displayName: r.item, boughtQty: 0, boughtCost: 0, soldQty: 0, soldRevenue: 0 };
+                }
+                const q = r.qty || 1;
+                if (r.type === 'in') { totalIn += r.amount; itemStats[key].soldQty += q; itemStats[key].soldRevenue += r.amount; }
+                else { totalOut += r.amount; itemStats[key].boughtQty += q; itemStats[key].boughtCost += r.amount; }
+            });
+
+            const net = totalIn - totalOut;
+            document.getElementById('bizTotalIn').innerText = formatMoney(totalIn);
+            document.getElementById('bizTotalOut').innerText = formatMoney(totalOut);
+            const netEl = document.getElementById('bizNetResult');
+            if (net > 0) { netEl.style.color = 'var(--green)'; netEl.innerText = `+${formatMoney(net)} (📈 Faa'iido)`; }
+            else if (net < 0) { netEl.style.color = 'var(--red)'; netEl.innerText = `-${formatMoney(Math.abs(net))} (📉 Khasaare)`; }
+            else { netEl.style.color = 'var(--yellow)'; netEl.innerText = `${formatMoney(0)} (⚖️ Dhexdhexaad)`; }
+
+            const keys = Object.keys(itemStats).filter(k => k.includes(query));
+            if (keys.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:var(--muted); padding:12px;">Weli folder alaab ah lama helin (${pLabel}).</p>`;
+                return;
+            }
+
+            keys.forEach(k => {
+                const st = itemStats[k];
+                const stockLeft = st.boughtQty - st.soldQty;
+                const itemNet = st.soldRevenue - st.boughtCost;
+                const div = document.createElement('div');
+                div.className = 'folder-item product-folder';
+                div.onclick = () => openProductFolder(st.key);
+                div.innerHTML = `<div class="folder-left"><div class="folder-icon">📁</div><div><div class="folder-name">${st.displayName}</div><div class="folder-sub">Taalla: ${stockLeft} xabo • Baxday: ${st.soldQty} xabo</div></div></div><div class="folder-amount" style="color: ${itemNet >= 0 ? 'var(--green)' : 'var(--red)'};">${itemNet >= 0 ? '+' : '-'}${formatMoney(Math.abs(itemNet))}<div style="font-size:0.68rem; color:var(--muted);">${itemNet >= 0 ? "Faa'iido" : "Khasaare/Maqan"}</div></div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function openProductFolder(key) {
+            activeProductKey = key;
+            const records = bizRecords.filter(r => r.item.toLowerCase() === key && isTimestampInPeriod(r.timestamp || r.id, currentPeriod));
+            if (records.length === 0) { switchTab('business'); return; }
+
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-product-detail').classList.add('active');
+
+            const displayName = records[0].item;
+            let boughtQty = 0, boughtCost = 0, soldQty = 0, soldRev = 0;
+            records.forEach(r => {
+                const q = r.qty || 1;
+                if (r.type === 'in') { soldQty += q; soldRev += r.amount; }
+                else { boughtQty += q; boughtCost += r.amount; }
+            });
+
+            const stock = boughtQty - soldQty;
+            const net = soldRev - boughtCost;
+
+            document.getElementById('prodDetailName').innerText = `📁 ${displayName}`;
+            document.getElementById('prodDetailStock').innerText = `${stock} xabo`;
+            document.getElementById('prodDetailSoldQty').innerText = `${soldQty} xabo`;
+            document.getElementById('prodDetailBoughtCost').innerText = `${formatMoney(boughtCost)} (${boughtQty} xabo)`;
+            document.getElementById('prodDetailSoldRev').innerText = `${formatMoney(soldRev)} (${soldQty} xabo)`;
+
+            const netEl = document.getElementById('prodDetailNet');
+            if (net >= 0) { netEl.style.color = 'var(--green)'; netEl.innerText = `+${formatMoney(net)} (📈 Faa'iido)`; }
+            else { netEl.style.color = 'var(--red)'; netEl.innerText = `-${formatMoney(Math.abs(net))} (📉 Khasaare / Lacag Maqan)`; }
+
+            const list = document.getElementById('prodDetailHistoryList');
+            list.innerHTML = '';
+            records.forEach(r => {
+                const isIn = r.type === 'in';
+                const div = document.createElement('div');
+                div.className = `tx-item ${isIn ? 'paid' : ''}`;
+                div.innerHTML = `<div style="flex:1;"><div style="font-weight:bold; color:${isIn ? 'var(--green)' : 'var(--yellow)'};">${isIn ? '🟢 La Iibiyay (Soo Xareeyay)' : '🔴 La Soo Iibiyey'}</div><div style="font-size:0.78rem; color:var(--blue);">${r.qty} xabo × ${formatMoney(r.unitPrice)}</div><div class="tx-time">🕒 ${r.datetime}</div></div><div style="font-weight:800; color:${isIn ? 'var(--green)' : 'var(--red)'};">${isIn ? '+' : '-'}${formatMoney(r.amount)}</div><button class="btn-del-item" onclick="deleteProductTx(${r.id})">🗑️</button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function deleteProductTx(id) {
+            askConfirm("Ma hubtaa inaad tirtirto dhaqdhaqaaqan?", (yes) => {
+                if (!yes) return;
+                bizRecords = bizRecords.filter(r => r.id !== id);
+                allBusinesses[activeBizCat].bizRecords = bizRecords;
+                saveData(); openProductFolder(activeProductKey);
+                showToast("🗑️ Dhaqdhaqaaqii waa la tirtiray!", "success");
+            });
+        }
+
+        // 4. CALCULATOR
+        let calcExpression = '';
+        function calcAppend(v) { calcExpression += v; document.getElementById('calcDisplay').innerText = calcExpression; }
+        function calcClear() { calcExpression = ''; document.getElementById('calcDisplay').innerText = '0'; }
+        function calcBackspace() { calcExpression = calcExpression.slice(0, -1); document.getElementById('calcDisplay').innerText = calcExpression || '0'; }
+        function calcCalculate() {
+            try {
+                let res = eval(calcExpression.replace(/(\d+)%/g, '($1/100)'));
+                calcExpression = Number.isInteger(res) ? res.toString() : res.toFixed(2);
+                document.getElementById('calcDisplay').innerText = calcExpression;
+            } catch (e) { document.getElementById('calcDisplay').innerText = 'Khalad!'; calcExpression = ''; }
+        }
+
+        // 5. SETTINGS, PASSWORD, GOOGLE DRIVE & PDF
+        function updateSettingsUI() {
+            document.getElementById('passStatusText').innerText = appPassword ? "✅ Password ayaa ku xiran." : "⚠️ Password kuma xirna.";
+        }
+        function setOrChangePassword() {
+            const oldP = document.getElementById('oldPassInput').value, newP = document.getElementById('newPassInput').value.trim();
+            if (appPassword && oldP !== appPassword) return showToast("❌ Password-kii hore waa khalad!", "error");
+            if (newP.length < 4) return showToast("⚠️ Ugu yaraan 4 god geli!", "error");
+            appPassword = newP; localStorage.setItem('pro_password', appPassword);
+            document.getElementById('oldPassInput').value = ''; document.getElementById('newPassInput').value = '';
+            updateSettingsUI(); showToast("🔐 Password-ka waa la kaydiyay!", "success");
+        }
+        function removePassword() {
+            if (!appPassword) return;
+            if (document.getElementById('oldPassInput').value !== appPassword) return showToast("❌ Geli Password-kii hore!", "error");
+            appPassword = ''; localStorage.removeItem('pro_password');
+            document.getElementById('oldPassInput').value = ''; updateSettingsUI(); showToast("🔓 Password-kii waa laga saaray.", "success");
+        }
+
+        function createPDFDoc(title, lines) {
+            if (!window.jspdf) return showToast("⚠️ Hubi internet-ka si PDF loo sameeyo.", "error");
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let y = 20;
+            doc.setFontSize(16); doc.text(shopTitle.replace(/[^ -~]/g, ''), 14, y); y += 8;
+            doc.setFontSize(12); doc.text(title.replace(/[^ -~]/g, ''), 14, y); y += 6;
+            doc.setFontSize(9); doc.text(`Taariikhda: ${getDateTimeNow()}`, 14, y); y += 10;
+            doc.setFontSize(10);
+            lines.forEach(line => {
+                if (y > 280) { doc.addPage(); y = 20; }
+                doc.text(line.replace(/[^ -~]/g, ''), 14, y);
+                y += 7;
+            });
+            doc.save(`${title.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
+            showToast("📄 PDF-kii waa la soo dejiyay!", "success");
+        }
+
+        function generateDebtsPDF() {
+            const lines = [`--- WARBIXINTA DEYNTA (${shopTitle}) ---`];
+            let total = 0;
+            folders.forEach((f, i) => { total += f.balance; lines.push(`${i+1}. ${f.name} (${f.phone || 'No Phone'}) - Haraaga: ${formatMoney(f.balance)}`); });
+            lines.push(`WADARTA DEYNTA MAQAN: ${formatMoney(total)}`);
+            createPDFDoc("Warbixinta_Deynta", lines);
+        }
+        function generateSingleCustomerPDF() {
+            const folder = folders.find(f => f.id === activeFolderId);
+            if (!folder) return;
+            const lines = [`Macmiilka: ${folder.name}`, `Telefoonka: ${folder.phone || 'Ma leh'}`, `Haraaga: ${formatMoney(folder.balance)}`, "--- Dhaqdhaqaaqa ---"];
+            folder.transactions.forEach(tx => lines.push(`[${tx.datetime}] ${tx.type === 'pay' ? '-' : '+'}${formatMoney(tx.amount)} - ${tx.note}`));
+            createPDFDoc(`Deynta_${folder.name}`, lines);
+        }
+        function generateBusinessPDF() {
+            const lines = [`--- WARBIXINTA GANACSIGA (${shopTitle}) ---`];
+            let tIn = 0, tOut = 0;
+            bizRecords.forEach(r => { if (r.type === 'in') tIn += r.amount; else tOut += r.amount; lines.push(`[${r.datetime}] ${r.type === 'in' ? 'IIB' : 'LA SOO IIBIYEY'}: ${r.item} (${r.qty} xabo) = ${formatMoney(r.amount)}`); });
+            lines.push(`Soo Gashay: ${formatMoney(tIn)} | Baxday: ${formatMoney(tOut)} | Natiijo: ${formatMoney(tIn - tOut)}`);
+            createPDFDoc("Warbixinta_Ganacsiga", lines);
+        }
+        function generateSingleProductPDF() {
+            const records = bizRecords.filter(r => r.item.toLowerCase() === activeProductKey);
+            if (!records.length) return;
+            const lines = [`Sheyga: ${records[0].item}`, "--- Dhaqdhaqaaqa Sheyga ---"];
+            records.forEach(r => lines.push(`[${r.datetime}] ${r.type === 'in' ? 'La Iibiyay' : 'La Soo Iibiyey'}: ${r.qty} xabo x ${formatMoney(r.unitPrice)} = ${formatMoney(r.amount)}`));
+            createPDFDoc(`Sheyga_${records[0].item}`, lines);
+        }
+        function generateFullReportPDF() {
+            const lines = [`=== WARBIXINTA GUUD (${shopTitle}) ===`];
+            let totalDebt = 0; folders.forEach(f => totalDebt += f.balance);
+            lines.push(`Wadarta Deynta Maqan: ${formatMoney(totalDebt)}`);
+            folders.forEach(f => lines.push(`- ${f.name}: ${formatMoney(f.balance)}`));
+            bizRecords.forEach(r => lines.push(`- [${r.datetime}] ${r.item}: ${r.qty} xabo = ${formatMoney(r.amount)}`));
+            createPDFDoc("Warbixin_Guud_Pro", lines);
+        }
+
+        async function saveToGoogleDrive() {
+            saveData();
+            const backupObj = {
+                app: "Maamulka Ganacsiga Pro V6 (Multi-Business)",
+                savedAt: getDateTimeNow(),
+                activeBizCat,
+                allBusinesses
+            };
+            const file = new File([JSON.stringify(backupObj, null, 2)], `Ganacsiga_All_Backup_${Date.now()}.json`, { type: "application/json" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: 'Kaydi Xogta Ganacsiga', text: 'Dooro Google Drive si aad ugu kaydiso.' }); return; } catch (err) {}
+            }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+            showToast("☁️ Faylka waa la diyaariyay, fur Google Drive!", "success");
+            window.open("https://drive.google.com/drive/my-drive", "_blank");
+        }
+
+        function restoreFromBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.allBusinesses) {
+                        allBusinesses = data.allBusinesses;
+                        localStorage.setItem('pro_all_businesses_v6', JSON.stringify(allBusinesses));
+                        const targetCat = data.activeBizCat || Object.keys(allBusinesses)[0];
+                        switchBusinessWorkspace(targetCat);
+                        showToast("✅ Dhammaan ganacsiyadii waa la soo celiyay!", "success");
+                    } else if (data.folders || data.bizRecords) {
+                        if (data.folders) folders = data.folders;
+                        if (data.bizRecords) bizRecords = data.bizRecords;
+                        if (data.shopTitle) shopTitle = data.shopTitle;
+                        if (data.currency) currency = data.currency;
+                        saveData(); syncHeaderUI(); renderFolders(); renderBusiness();
+                        showToast("✅ Xogtii si guul ah ayaa loo soo celiyay!", "success");
+                    }
+                } catch (err) { showToast("❌ Faylku ma ahan xog sax ah!", "error"); }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCurrentBusinessData() {
+            askConfirm(`⚠️ Ma hubtaa inaad tirtirto xogta u gaarka ah (${shopTitle}) oo kaliya?`, (yes) => {
+                if (!yes) return;
+                folders = [];
+                bizRecords = [];
+                allBusinesses[activeBizCat].folders = [];
+                allBusinesses[activeBizCat].bizRecords = [];
+                saveData(); renderFolders(); renderBusiness();
+                showToast(`🗑️ Xogtii ${shopTitle} waa la nadiifiyay!`, "success");
+            });
+        }
+
+        renderFolders();
+        updateGlobalOverview();
+    </script>
+</body>
+</html>
