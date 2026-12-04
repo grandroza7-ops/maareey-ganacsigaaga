@@ -1,4 +1,4 @@
-name: Build Clean Android APK
+herename: Build Clean Android APK
 
 on:
   push:
@@ -23,16 +23,21 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Initialize Capacitor, Icon & Build APK
+      - name: Prepare Icon, Capacitor & Build APK
         run: |
           mkdir -p www assets
           cp index.html www/index.html
-          cp icon.png assets/icon.png
+          if [ -f "icon.png" ]; then
+            python3 -m pip install pillow || true
+            python3 -c "from PIL import Image; img = Image.open('icon.png').convert('RGBA').resize((1024, 1024)); img.save('assets/icon.png')" || cp icon.png assets/icon.png
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init "Maareey Ganacsigaaga" "com.bocorsiin.ganacsiga" --web-dir www
           npx cap add android
-          npx capacitor-assets generate --android --yes
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android || true
+          fi
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
