@@ -23,14 +23,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Initialize Capacitor & Build APK
+      - name: Initialize Capacitor, Icon & Build APK
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html www/index.html
+          cp icon.png assets/icon.png
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init "Maareey Ganacsigaaga" "com.bocorsiin.ganacsiga" --web-dir www
           npx cap add android
+          npx capacitor-assets generate --android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
